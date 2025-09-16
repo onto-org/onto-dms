@@ -103,8 +103,8 @@ def onto_init(csv_path: str):
             def set_ctime(self, value: str):       self.ctime = value
             def set_mtime(self, value: str):       self.mtime = value
             def set_md5(self, value: str):
-              self.md5 = value
-              # this should not be accessibe from public
+                self.md5 = value
+                # this should not be accessibe from public
 
             #   - setter for nodetype == link
             def set_linktarget(self, value: str):  self.linktarget = value
@@ -144,7 +144,6 @@ def onto_init(csv_path: str):
         """ definition of properties as subclasses of the document class """
         class nodetype(Document >> str, FunctionalProperty):
             """ Document identifies as this type of node: [section, file, link] """
-            pass
 
         #   - properties for nodetype == section (or subsection)
         class sectionname(Document >> str, FunctionalProperty):
@@ -152,35 +151,28 @@ def onto_init(csv_path: str):
             Document instance is a section of the parent Document
             (Analogie: Karteireiter innerhalb des Ordners)
             """
-            pass
 
         #   - properties for nodetype == file
         class filename(Document >> str, FunctionalProperty):
             """ Document instance points to a file on disk """
-            pass
 
         class atime(Document >> str, FunctionalProperty):
             """ Document file's access timestamp """
-            pass
 
         class ctime(Document >> str, FunctionalProperty):
             """ Document file's change timestamp """
-            pass
 
         class mtime(Document >> str, FunctionalProperty):
             """ Document file's modification timestamp """
-            pass
 
         class md5(Document >> str, FunctionalProperty):
             """ Document file's MD5 hash checksum """
-            pass
 
         #   - properties for nodetype == link
         class linktarget(Document >> str, FunctionalProperty):
             """ Document link's target URI or ontology tree target node """
             """ - Sections can be referenced as anchor tags of """
             """   an absolute or relative URI """
-            pass
 
 
 
