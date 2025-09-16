@@ -241,6 +241,39 @@ def onto_init(csv_path: str):
 
 # ----------------------------------------------------------------------------
 
+def onto_import():
+    """
+    imports new documents into existing ontology tree
+    """
+
+    def import_sectionlist():
+        pass
+
+    def import_linklist():
+        pass
+
+    def import_filelist():
+        pass
+
+
+
+    # Beispiel: Instanz anlegen
+    doc = class_map["AV"]("Anstellungsvertrag")
+    doc.set_filename("test.pdf")
+
+    pp(doc)
+    pp(doc.get_filename())
+
+#   # Query: Alle Dokumente der Kategorie Steuer (superclass)
+#   print("Instanzen von A7:")
+#   if "A7" in class_map:
+#       for inst in class_map["A7"].instances():
+#           print("-", inst)
+
+
+
+# ----------------------------------------------------------------------------
+
 
 
 if __name__ == "__main__":
@@ -249,16 +282,9 @@ if __name__ == "__main__":
 
     import_config()
     onto_init(PSV_FILE)
+    onto_import()
 
 
-
-    # Beispiel: Instanz anlegen
-    doc = class_map["AV"]("Anstellungsvertrag")
-    doc.set_filename("test.pdf")
-
-
-    pp(doc)
-    pp(doc.get_filename())
 
 #   # Query: Alle Dokumente der Kategorie Steuer (superclass)
 #   print("Instanzen von A7:")
