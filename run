@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+ONTO_NAME=ontology-minimal2
+
+echo " ------------------------------------------------------------------------------"
+# remove old ontologies (manually!)
+time rm -rfv var/${ONTO_NAME}/
+# python3 bin/odms.py onto destroy -o ${ONTO_NAME}
+
+echo " ------------------------------------------------------------------------------"
+# initialize a new ontology
+time python3 bin/odms.py onto init -f etc/${ONTO_NAME}/${ONTO_NAME}.psv

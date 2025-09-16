@@ -1,0 +1,51 @@
+# Bytecode / Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / Packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# Flask / Instance folders
+instance/
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# Coverage / Testing
+.coverage
+htmlcov/
+.tox/
+.pytest_cache/
+nosetests.xml
+coverage.xml
+
+# IDE / Editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# dotenv (Flask config secrets)
+.env
+*.env
+
+# custom additions to .gitignore
+attic/
+var/
+etc/private/
