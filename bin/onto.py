@@ -2,7 +2,9 @@
 create ontology from pipe seperated values file
 """
 
-# pylint: disable=global-variable-undefined, invalid-name
+# pylint: disable=global-variable-undefined
+# pylint: disable=invalid-name
+# pylint: disable=pointless-string-statement
 
 from pprint import pprint as pp
 import csv
@@ -213,12 +215,14 @@ def onto_init(csv_path: str):
                 owner_dir = os.path.join(ONTO_ROOTDIR, owner)
                 superkey_dir = os.path.join(owner_dir, superkey)
                 key_dir = os.path.join(superkey_dir, key)
+
+                # pylint: disable=multiple-statements
                 try: os.makedirs(owner_dir, exist_ok=False) ; directory_count += 1
-                except Exception as e: pass
+                except FileExistsError: pass
                 try: os.makedirs(superkey_dir, exist_ok=False) ; directory_count += 1
-                except Exception as e: pass
+                except FileExistsError: pass
                 try: os.makedirs(key_dir, exist_ok=False) ; directory_count += 1
-                except Exception as e: pass
+                except FileExistsError: pass
 
                 # create README.md
                 fullname_file = os.path.join(key_dir, "README.md")
