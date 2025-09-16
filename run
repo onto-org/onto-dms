@@ -10,3 +10,4 @@ time rm -rfv var/${ONTO_NAME}/
 echo " ------------------------------------------------------------------------------"
 # initialize a new ontology
 time python3 bin/odms.py onto init -f etc/${ONTO_NAME}/${ONTO_NAME}.psv
+time python3 bin/odms.py onto import
