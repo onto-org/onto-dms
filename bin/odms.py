@@ -43,7 +43,7 @@ def call_component_action():
     # component "onto", action "rename"
     # component "onto", action "chroot"
     # component "onto", action "import"
-    onto_import_parser = onto_sub.add_parser("import", help="import " + 
+    onto_import_parser = onto_sub.add_parser("import", help="import " +
       " documents")
     #onto_import_parser.add_argument()
     onto_import_parser.set_defaults(func=lambda args: onto_import())
