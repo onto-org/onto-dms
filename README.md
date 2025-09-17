@@ -11,11 +11,19 @@ possibly other sources like e-mail and pictures aswell.
 ## Control it with a CLI tool
 
 use this to create a new ontology:
-$ odms onto init
+```bash
+    $ odms onto init
+```
+
+use this to populate an ontology:
+```bash
+    $ odms onto import
+```
 
 start web frontend:
-$ odms web start
-
+```bash
+    $ odms web start
+```
 
 
 > Ontologien sind ja eigentlich auch nur Taxonomien mit Hierarchien.
