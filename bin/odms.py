@@ -50,11 +50,6 @@ def call_component_action():
 
     # component "onto", action "export"
     # component "onto", action "list"
-    # component "onto", action "save_owl_file"
-    onto_save_owl_file_parser = onto_sub.add_parser("save_owl_file", 
-      help="save OWL file")
-    #onto_save_owl_file_parser.add_argument()
-    onto_save_owl_file_parser.set_defaults(func=lambda args: onto_save_owl_file())
 
     # component "web"
     web_parser = subparsers.add_parser("web", help="control web frontend")
