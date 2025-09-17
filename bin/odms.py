@@ -50,6 +50,11 @@ def call_component_action():
 
     # component "onto", action "export"
     # component "onto", action "list"
+    # component "onto", action "save_owl_file"
+    onto_save_owl_file_parser = onto_sub.add_parser("save_owl_file", 
+      help="save OWL file")
+    #onto_save_owl_file_parser.add_argument()
+    onto_save_owl_file_parser.set_defaults(func=lambda args: onto_save_owl_file())
 
     # component "web"
     web_parser = subparsers.add_parser("web", help="control web frontend")
@@ -68,22 +73,12 @@ def call_component_action():
 
     # ------------------------------------------------------------------------
 
-    args = parser.parse_args()
-    args.func(args)
-
-#   #pp(args)
-#   if args.component == "onto":
-#       if args.action == "init":
-#           pp(f"onto/init: {args.file}")
-#       elif args.action == "destroy":
-#           pp(f"onto/destroy: {args.ontoname}")
-#   elif args.component == "web":
-#       if args.action == "start":
-#           pp("web/start")
-#       elif args.action == "stop":
-#           pp("web/stop")
+    args = parser.parse_args() # parse arguments
+    args.func(args)            # call pre-defined function
 
 # ----------------------------------------------------------------------------
+
+
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
