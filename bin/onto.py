@@ -35,6 +35,7 @@ ONTO_DOMAIN = None
 def import_config():
     """ import static config from CONFIG_FILE (config.yaml) """
 
+    logging.basicConfig(level=logging.INFO)
     logging.info(" * %s():", inspect.currentframe().f_code.co_name)
 
     with open(CONFIG_FILE, "r", encoding="utf-8") as f:
@@ -57,23 +58,45 @@ def import_config():
 
 
 
+def save_onto_to_owl_file(onto):
+    """
+    save ontology in rdf/xml format
+    """
+
+    logging.basicConfig(level=logging.INFO)
+    logging.info(" * %s():", inspect.currentframe().f_code.co_name)
+
+    pp(METADATA_ROOTDIR)
+    os.makedirs(METADATA_ROOTDIR, exist_ok=True)
+    pp(OWL_FILE)
+    onto.save(file=OWL_FILE, format="rdfxml")
+
+
+
 def onto_init(csv_path: str):
     """ 
     creates the ontology in python and 
     a filesystem representation for the ontology contents 
     """
 
+    logging.basicConfig(level=logging.INFO)
     logging.info(" * %s():", inspect.currentframe().f_code.co_name)
+
+    import_config()
 
     # create ontology
     # - The URI is just to have a unique name for it.
     # - It does not need to actually exist.
     global onto
+    # TODO: Why use http? It will read from file:// aswell, right?
     onto = get_ontology("http://" + ONTO_DOMAIN + "/" + ONTO_NAME + "/" + ONTO_NAME + ".owl")
 
     with onto:
         class Document(Thing):
             """ representation of a document, an instance of the class """
+
+            # TODO: create subclasses of Document for the three known node types:
+            # section, file, link
 
             # initalization
             def __init__(self, value=None):
@@ -140,7 +163,8 @@ def onto_init(csv_path: str):
             def get_linktarget(self):
                 return self.linktarget if hasattr(self, "linktarget") else None
 
-
+        logging.info("     - Document Class IRI: %s", Document.iri)
+        logging.info("     - Document Class Name: %s", Document.name)
 
         # child classes of Document:
         """ definition of properties as subclasses of the document class """
@@ -208,6 +232,7 @@ def onto_init(csv_path: str):
                 # create class dynamically from row
                 new_class = types.new_class(key, (parent_node,))
                 new_class.label = [fullname]
+                # XXX key alleine ist kein Primärschlüssel!
                 class_map[key] = new_class
                 node_count = node_count + 1
 
@@ -233,6 +258,9 @@ def onto_init(csv_path: str):
         logging.info("     - created %s ontology nodes", str(node_count))
         logging.info("     - created %s directories", str(directory_count))
 
+        pp(class_map)
+
+    save_onto_to_owl_file(onto)
 
 
 # ----------------------------------------------------------------------------
@@ -241,6 +269,8 @@ def onto_import():
     """
     imports new documents into existing ontology tree
     """
+
+    import_config()
 
     def import_sectionlist():
         pass
@@ -253,12 +283,15 @@ def onto_import():
 
 
 
-    # Beispiel: Instanz anlegen
-    doc = class_map["AV"]("Anstellungsvertrag")
-    doc.set_filename("test.pdf")
+    # ACHTUNG: onto_import ist ein EIGENSTÄNDIGER Aufruf,
+    # die class_map vom init ist weg!
+    # deshalb muss die class_map zuerst neu aufgebaut werden!
 
-    pp(doc)
-    pp(doc.get_filename())
+#   doc = class_map["AV"]("Anstellungsvertrag")
+#   doc.set_filename("test.pdf")
+
+#   pp(doc)
+#   pp(doc.get_filename())
 
 #   # Query: Alle Dokumente der Kategorie Steuer (superclass)
 #   print("Instanzen von A7:")
@@ -266,19 +299,14 @@ def onto_import():
 #       for inst in class_map["A7"].instances():
 #           print("-", inst)
 
-
+    save_onto_to_owl_file(onto)
 
 # ----------------------------------------------------------------------------
 
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    logging.info(" %s", __file__ )
-
-    import_config()
-    onto_init(PSV_FILE)
-    onto_import()
+    print("This module should never be called directly. Please use odms.")
 
 
 
@@ -288,7 +316,3 @@ if __name__ == "__main__":
 #       for inst in class_map["A7"].instances():
 #           print("-", inst)
 
-    # save ontology in rdf/xml format
-
-    os.makedirs(METADATA_ROOTDIR, exist_ok=True)
-    onto.save(file=OWL_FILE, format="rdfxml")
