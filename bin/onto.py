@@ -8,7 +8,6 @@ create ontology from pipe seperated values file
 
 from pprint import pprint as pp
 import csv
-import inspect
 import logging
 import os
 import yaml
