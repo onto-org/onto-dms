@@ -63,6 +63,8 @@ def save_onto_to_owl_file(onto):
     save ontology in rdf/xml format
     """
 
+    global onto
+
     logging.basicConfig(level=logging.INFO)
 
     os.makedirs(METADATA_ROOTDIR, exist_ok=True)
@@ -266,6 +268,7 @@ def onto_import():
     imports new documents into existing ontology tree
     """
 
+    global onto
     onto = get_ontology("file://" + OWL_FILE)
 
     def import_sectionlist():
@@ -311,4 +314,3 @@ if __name__ == "__main__":
 #   if "A7" in class_map:
 #       for inst in class_map["A7"].instances():
 #           print("-", inst)
-
