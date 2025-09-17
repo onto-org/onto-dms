@@ -36,7 +36,7 @@ def import_config():
     """ import static config from CONFIG_FILE (config.yaml) """
 
     logging.basicConfig(level=logging.INFO)
-    logging.info(" * %s():", inspect.currentframe().f_code.co_name)
+    logging.info(" * reading config from %s", CONFIG_FILE)
 
     with open(CONFIG_FILE, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
@@ -64,11 +64,9 @@ def save_onto_to_owl_file(onto):
     """
 
     logging.basicConfig(level=logging.INFO)
-    logging.info(" * %s():", inspect.currentframe().f_code.co_name)
 
-    pp(METADATA_ROOTDIR)
     os.makedirs(METADATA_ROOTDIR, exist_ok=True)
-    pp(OWL_FILE)
+    logging.info(" * writing OWL file to %s", OWL_FILE)
     onto.save(file=OWL_FILE, format="rdfxml")
 
 
@@ -80,16 +78,14 @@ def onto_init(csv_path: str):
     """
 
     logging.basicConfig(level=logging.INFO)
-    logging.info(" * %s():", inspect.currentframe().f_code.co_name)
-
-    import_config()
 
     # create ontology
     # - The URI is just to have a unique name for it.
     # - It does not need to actually exist.
     global onto
     # TODO: Why use http? It will read from file:// aswell, right?
-    onto = get_ontology("http://" + ONTO_DOMAIN + "/" + ONTO_NAME + "/" + ONTO_NAME + ".owl")
+    #onto = get_ontology("http://" + ONTO_DOMAIN + "/" + ONTO_NAME + "/" + ONTO_NAME + ".owl")
+    onto = get_ontology("file://" + OWL_FILE)
 
     with onto:
         class Document(Thing):
@@ -270,7 +266,7 @@ def onto_import():
     imports new documents into existing ontology tree
     """
 
-    import_config()
+    onto = get_ontology("file://" + OWL_FILE)
 
     def import_sectionlist():
         pass
