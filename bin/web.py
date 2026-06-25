@@ -1282,28 +1282,29 @@ def _invoke_store_add_document(owner: str, superkey: str, key: str, source_path:
 
 
   def _invoke_store_add_category(owner: str, superkey: str, key: str, fullname: str) -> dict[str, Any]:
-    command = [
-      sys.executable,
-      str(ODMS_SCRIPT),
-      "store",
-      "add-category",
-      "--owner",
-      owner,
-      "--superkey",
-      superkey,
-      "--key",
-      key,
-      "--fullname",
-      fullname,
-    ]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
-    if result.returncode != 0:
-      raise RuntimeError((result.stderr or result.stdout or "category creation failed").strip())
+    pass
+#   command = [
+#     sys.executable,
+#     str(ODMS_SCRIPT),
+#     "store",
+#     "add-category",
+#     "--owner",
+#     owner,
+#     "--superkey",
+#     superkey,
+#     "--key",
+#     key,
+#     "--fullname",
+#     fullname,
+#   ]
+#   result = subprocess.run(command, capture_output=True, text=True, check=False)
+#   if result.returncode != 0:
+#     raise RuntimeError((result.stderr or result.stdout or "category creation failed").strip())
 
-    try:
-      return json.loads(result.stdout.strip() or "{}")
-    except json.JSONDecodeError as exc:
-      raise RuntimeError("category creation returned invalid metadata") from exc
+#   try:
+#     return json.loads(result.stdout.strip() or "{}")
+#   except json.JSONDecodeError as exc:
+#     raise RuntimeError("category creation returned invalid metadata") from exc
 
 
 class OntologyRequestHandler(BaseHTTPRequestHandler):
