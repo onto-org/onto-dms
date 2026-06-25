@@ -1281,29 +1281,29 @@ def _invoke_store_add_document(owner: str, superkey: str, key: str, source_path:
         raise RuntimeError("document import returned invalid metadata") from exc
 
 
-  def _invoke_store_add_category(owner: str, superkey: str, key: str, fullname: str) -> dict[str, Any]:
+def _invoke_store_add_category(owner: str, superkey: str, key: str, fullname: str) -> dict[str, Any]:
     command = [
-      sys.executable,
-      str(ODMS_SCRIPT),
-      "store",
-      "add-category",
-      "--owner",
-      owner,
-      "--superkey",
-      superkey,
-      "--key",
-      key,
-      "--fullname",
-      fullname,
+        sys.executable,
+        str(ODMS_SCRIPT),
+        "store",
+        "add-category",
+        "--owner",
+        owner,
+        "--superkey",
+        superkey,
+        "--key",
+        key,
+        "--fullname",
+        fullname,
     ]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
-      raise RuntimeError((result.stderr or result.stdout or "category creation failed").strip())
+        raise RuntimeError((result.stderr or result.stdout or "category creation failed").strip())
 
     try:
-      return json.loads(result.stdout.strip() or "{}")
+        return json.loads(result.stdout.strip() or "{}")
     except json.JSONDecodeError as exc:
-      raise RuntimeError("category creation returned invalid metadata") from exc
+        raise RuntimeError("category creation returned invalid metadata") from exc
 
 
 class OntologyRequestHandler(BaseHTTPRequestHandler):
@@ -1331,14 +1331,14 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
         self.send_error(404, "Not Found")
 
     def do_POST(self):
-        parsed = urlparse(self.path)
-        if parsed.path == "/documents/upload":
-            self._handle_document_upload()
-            return
+      parsed = urlparse(self.path)
+      if parsed.path == "/documents/upload":
+        self._handle_document_upload()
+        return
       if parsed.path == "/categories/create":
         self._handle_category_create()
         return
-        self.send_error(404, "Not Found")
+      self.send_error(404, "Not Found")
 
     def log_message(self, fmt: str, *args: Any) -> None:
         pass
@@ -1423,7 +1423,7 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
             if temp_path and temp_path.exists():
                 temp_path.unlink(missing_ok=True)
 
-      def _handle_category_create(self) -> None:
+    def _handle_category_create(self) -> None:
         data = self._read_json_body()
         owner = str(data.get("owner", "")).strip()
         superkey = str(data.get("superkey", "")).strip()
@@ -1431,38 +1431,38 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
         fullname = str(data.get("fullname", "")).strip()
 
         if not owner or not key or not fullname:
-          self._send_json({"error": "owner, key, and fullname are required"}, status=400)
-          return
+            self._send_json({"error": "owner, key, and fullname are required"}, status=400)
+            return
 
         try:
-          _invoke_store_add_category(owner, superkey, key, fullname)
-          self._send_json({
-            "status": "ok",
-            "category": {
-              "owner": owner,
-              "superkey": superkey,
-              "key": key,
-              "fullname": fullname,
-            },
-          })
+            _invoke_store_add_category(owner, superkey, key, fullname)
+            self._send_json({
+                "status": "ok",
+                "category": {
+                    "owner": owner,
+                    "superkey": superkey,
+                    "key": key,
+                    "fullname": fullname,
+                },
+            })
         except Exception as exc:
-          self._send_json({"error": str(exc)}, status=500)
+            self._send_json({"error": str(exc)}, status=500)
 
-      def _read_json_body(self) -> dict[str, Any]:
+    def _read_json_body(self) -> dict[str, Any]:
         try:
-          content_length = int(self.headers.get("Content-Length", "0"))
+            content_length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
-          return {}
+            return {}
         if content_length <= 0:
-          return {}
+            return {}
 
         raw = self.rfile.read(content_length)
         if not raw:
-          return {}
+            return {}
         try:
-          return json.loads(raw.decode("utf-8"))
+            return json.loads(raw.decode("utf-8"))
         except json.JSONDecodeError:
-          return {}
+            return {}
 
     def _send_html(self, body: str) -> None:
         payload = body.encode("utf-8")
