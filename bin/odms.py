@@ -26,6 +26,33 @@ def web_start_command(args):
   web_start(args)
 
 
+def store_add_document_command(args):
+  """Store a document in a category folder."""
+
+  from store import add_document_to_category
+
+  add_document_to_category(
+    owner=args.owner,
+    superkey=args.superkey,
+    key=args.key,
+    source=args.source,
+    name=args.name,
+  )
+
+
+def store_add_category_command(args):
+  """Create a category and persist it into ontology PSV."""
+
+  from store import add_category
+
+  add_category(
+    owner=args.owner,
+    superkey=args.superkey,
+    key=args.key,
+    fullname=args.fullname,
+  )
+
+
 def call_component_action():
     """
     parses the commandline options and
@@ -74,6 +101,38 @@ def call_component_action():
 
     # component "web", action "stop"
     # component "web", action "logs"
+
+    # component "store"
+    store_parser = subparsers.add_parser("store", help="manage stored documents")
+    store_sub = store_parser.add_subparsers(dest="action", required=True)
+
+    # component "store", action "add-document"
+    store_add_parser = store_sub.add_parser("add-document",
+      help="copy a document into a category folder")
+    store_add_parser.add_argument("--owner", required=True,
+      help="owner key for the category")
+    store_add_parser.add_argument("--superkey", default="",
+      help="parent category key")
+    store_add_parser.add_argument("--key", required=True,
+      help="target category key")
+    store_add_parser.add_argument("--source", required=True,
+      help="source file path to import")
+    store_add_parser.add_argument("--name", required=False,
+      help="optional target file name")
+    store_add_parser.set_defaults(func=store_add_document_command)
+
+    # component "store", action "add-category"
+    store_add_category_parser = store_sub.add_parser("add-category",
+      help="create a new category and update ontology psv")
+    store_add_category_parser.add_argument("--owner", required=True,
+      help="owner key for the category")
+    store_add_category_parser.add_argument("--superkey", default="",
+      help="parent category key")
+    store_add_category_parser.add_argument("--key", required=True,
+      help="new category key")
+    store_add_category_parser.add_argument("--fullname", required=True,
+      help="human readable category name")
+    store_add_category_parser.set_defaults(func=store_add_category_command)
 
 
 

@@ -52,3 +52,25 @@ validation results, blockers, and decisions here as implementation continues.
 - Confirmed that progress tracking should continue in this markdown file instead of being treated as a one-off snapshot.
 - Retained the current runtime blocker note: the active shell still resolves `python.exe` to the Windows Store alias stub rather than a usable interpreter.
 - Future changes should be appended here with the date, touched areas, validation outcome, and unresolved issues.
+
+### Additional Web Work
+
+- Added a CLI-backed document import flow instead of introducing a separate API server component.
+- Added `store add-document` to `bin/odms.py` and implemented file placement logic in `bin/store.py`.
+- Extended `bin/web.py` to support category-level uploads from the browser using multipart form submission handled by the existing web server.
+- The web server now persists uploaded files by invoking the CLI command with `sys.executable` and the existing `bin/odms.py` entrypoint.
+- Added document details routes and a dedicated document-details page.
+- Added an inline viewer for images, PDFs, and text-like formats, with download fallback for other file types.
+- Static validation after these edits reports no editor errors in `bin/odms.py`, `bin/store.py`, or `bin/web.py`.
+
+### Category Creation Feature
+
+- Added CLI command `store add-category` in `bin/odms.py`.
+- Implemented category persistence in `bin/store.py`:
+  - appends new category rows to the ontology PSV,
+  - creates corresponding category directories,
+  - creates a category README when missing,
+  - prevents duplicate `(owner, key)` categories.
+- Added web UI category creation forms in `bin/web.py` for owner and category detail pages.
+- Added web route `POST /categories/create` that invokes the CLI `store add-category` command and refreshes the tree client-side.
+- Editor diagnostics after the feature show no errors in touched files (`bin/odms.py`, `bin/store.py`, `bin/web.py`).
