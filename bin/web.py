@@ -790,7 +790,8 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
         self.send_error(404, "Not Found")
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        logging.info("web %s - %s", self.address_string(), fmt %% args)
+        # logging.info("web %s - %s", self.address_string(), fmt %% args)
+        pass
 
     def _send_html(self, body: str) -> None:
         payload = body.encode("utf-8")
