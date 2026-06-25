@@ -3,15 +3,27 @@ odms.py is the control script for the
 ontology document management system odms
 """
 
-# pylint: disable=unused-import
-from pprint import pprint as pp
 import argparse
 import logging
 
-from onto import import_config, onto_init
-from web import web_start
-
 # ----------------------------------------------------------------------------
+
+
+def onto_init_command(args):
+  """Load ontology configuration and initialize the ontology tree."""
+
+  from onto import import_config, onto_init
+
+  import_config()
+  onto_init(args.file)
+
+
+def web_start_command(args):
+  """Start the web frontend."""
+
+  from web import web_start
+
+  web_start(args)
 
 
 def call_component_action():
@@ -36,7 +48,7 @@ def call_component_action():
       "ontology")
     onto_add_parser.add_argument("-f", "--file", required=True,
       help="pipe-seperated-value file")
-    onto_add_parser.set_defaults(func=lambda args: onto_init(args.file))
+    onto_add_parser.set_defaults(func=onto_init_command)
 
     # component "onto", action "empty"
     # component "onto", action "destroy"
@@ -52,9 +64,13 @@ def call_component_action():
 
     # component "web", action "start"
     web_add_parser = web_sub.add_parser("start", help="start web frontend")
-    web_add_parser.add_argument("-F", "--foreground", required=False,
-      help="start in foreground")
-    web_add_parser.set_defaults(func=web_start)
+    web_add_parser.add_argument("--host", default="127.0.0.1",
+      help="bind host for the web server")
+    web_add_parser.add_argument("--port", type=int, default=8000,
+      help="bind port for the web server")
+    web_add_parser.add_argument("-F", "--foreground", action="store_true",
+      help="kept for compatibility; server currently runs in foreground")
+    web_add_parser.set_defaults(func=web_start_command)
 
     # component "web", action "stop"
     # component "web", action "logs"
@@ -84,5 +100,4 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     logging.info(" %s", __file__ )
 
-    import_config()
     call_component_action()
