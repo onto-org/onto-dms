@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import base64
-import cgi
 import csv
+import io
 import json
 import logging
 import mimetypes
@@ -13,6 +13,8 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime
+from email.parser import BytesParser
+from email.policy import compat32
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = PROJECT_ROOT / "etc" / "config.yaml"
 ODMS_SCRIPT = Path(__file__).resolve().with_name("odms.py")
+STATIC_DIR = Path(__file__).resolve().with_name("static")
 
 PAGE_HTML = """<!DOCTYPE html>
 <html lang="en">
@@ -31,445 +34,7 @@ PAGE_HTML = """<!DOCTYPE html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>onto-dms</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #f4efe8;
-      --panel: rgba(255, 252, 248, 0.92);
-      --panel-strong: #fffaf4;
-      --text: #1f1b17;
-      --muted: #6a5f54;
-      --accent: #0d6b5f;
-      --accent-soft: #dcefe9;
-      --line: rgba(65, 54, 44, 0.12);
-      --line-strong: rgba(65, 54, 44, 0.24);
-      --shadow: 0 18px 60px rgba(58, 37, 12, 0.12);
-      --danger: #9d3d2e;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Georgia, "Times New Roman", serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at top left, rgba(13, 107, 95, 0.12), transparent 34%),
-        radial-gradient(circle at bottom right, rgba(151, 87, 44, 0.16), transparent 28%),
-        linear-gradient(180deg, #f9f4ee 0%, var(--bg) 100%);
-    }
-
-    .shell {
-      display: grid;
-      grid-template-columns: minmax(320px, 420px) minmax(420px, 1fr);
-      gap: 24px;
-      padding: 24px;
-    }
-
-    body.document-view .shell {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    body.document-view .sidebar {
-      display: none;
-    }
-
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 24px;
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(12px);
-    }
-
-    .sidebar {
-      padding: 20px;
-      position: sticky;
-      top: 24px;
-      max-height: calc(100vh - 48px);
-      overflow: auto;
-    }
-
-    .content {
-      padding: 28px;
-      min-height: calc(100vh - 48px);
-    }
-
-    .eyebrow {
-      margin: 0 0 8px;
-      font-size: 0.78rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(2rem, 4vw, 3.4rem);
-      line-height: 0.95;
-      font-weight: 700;
-    }
-
-    .subtitle {
-      margin: 16px 0 24px;
-      color: var(--muted);
-      max-width: 48rem;
-      line-height: 1.5;
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-
-    .summary-card {
-      background: var(--panel-strong);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 16px;
-    }
-
-    .summary-card strong {
-      display: block;
-      font-size: 1.75rem;
-      margin-bottom: 4px;
-    }
-
-    .tree-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .tree-toolbar input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: #fff;
-      font: inherit;
-    }
-
-    #tree {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    details {
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: rgba(255, 255, 255, 0.7);
-      overflow: hidden;
-    }
-
-    summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    summary::-webkit-details-marker { display: none; }
-
-    .summary-main {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .summary-title {
-      font-size: 0.98rem;
-      font-weight: 700;
-    }
-
-    .summary-subtitle {
-      color: var(--muted);
-      font-size: 0.84rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 999px;
-      padding: 0.26rem 0.6rem;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 0.78rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .branch {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 0 10px 12px 18px;
-    }
-
-    .node-button,
-    .doc-link,
-    .secondary-link,
-    .upload-submit {
-      font: inherit;
-    }
-
-    .node-button {
-      width: 100%;
-      text-align: left;
-      border: 1px solid transparent;
-      background: transparent;
-      border-radius: 14px;
-      padding: 10px 12px;
-      color: inherit;
-      cursor: pointer;
-    }
-
-    .node-button:hover,
-    .node-button.is-active {
-      border-color: var(--line);
-      background: rgba(13, 107, 95, 0.07);
-    }
-
-    .node-title {
-      display: block;
-      font-weight: 700;
-      margin-bottom: 2px;
-    }
-
-    .node-subtitle {
-      display: block;
-      color: var(--muted);
-      font-size: 0.82rem;
-    }
-
-    .detail-card {
-      background: var(--panel-strong);
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 22px;
-      margin-bottom: 18px;
-    }
-
-    .detail-card h2,
-    .detail-card h3 {
-      margin-top: 0;
-    }
-
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .meta-item {
-      padding: 12px 14px;
-      border-radius: 16px;
-      background: #fff;
-      border: 1px solid var(--line);
-      overflow-wrap: anywhere;
-    }
-
-    .meta-item span {
-      display: block;
-      color: var(--muted);
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 6px;
-    }
-
-    .doc-list {
-      display: grid;
-      gap: 12px;
-    }
-
-    .doc-row {
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 14px 16px;
-      background: #fff;
-    }
-
-    .doc-row-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .doc-row strong {
-      display: block;
-    }
-
-    .doc-actions,
-    .page-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .doc-link,
-    .secondary-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      text-decoration: none;
-      color: inherit;
-      background: #fff;
-    }
-
-    .upload-form {
-      display: grid;
-      gap: 12px;
-    }
-
-    .category-form {
-      display: grid;
-      gap: 12px;
-    }
-
-    .input-field {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--line-strong);
-      background: #fff;
-      color: inherit;
-      font: inherit;
-    }
-
-    .upload-form input[type="file"] {
-      padding: 12px 14px;
-      border-radius: 16px;
-      border: 1px dashed var(--line-strong);
-      background: rgba(255, 255, 255, 0.8);
-    }
-
-    .upload-submit {
-      justify-self: start;
-      padding: 10px 14px;
-      border-radius: 999px;
-      border: 1px solid transparent;
-      background: var(--accent);
-      color: #fff;
-      cursor: pointer;
-    }
-
-    .category-submit {
-      justify-self: start;
-      padding: 10px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      background: #fff;
-      color: inherit;
-      cursor: pointer;
-      font: inherit;
-    }
-
-    .upload-submit[disabled] {
-      opacity: 0.65;
-      cursor: wait;
-    }
-
-    .status-message {
-      padding: 12px 14px;
-      border-radius: 16px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.7);
-      color: var(--muted);
-    }
-
-    .status-message.error {
-      color: var(--danger);
-      border-color: rgba(157, 61, 46, 0.3);
-      background: rgba(157, 61, 46, 0.08);
-    }
-
-    .viewer-frame,
-    .viewer-image,
-    .viewer-text,
-    .viewer-fallback {
-      width: 100%;
-      min-height: 70vh;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: #fff;
-    }
-
-    .viewer-frame {
-      min-height: 78vh;
-    }
-
-    .viewer-image {
-      object-fit: contain;
-      padding: 12px;
-    }
-
-    .viewer-text {
-      margin: 0;
-      padding: 18px;
-      overflow: auto;
-      white-space: pre-wrap;
-      line-height: 1.45;
-    }
-
-    .viewer-fallback {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    .empty-state {
-      padding: 28px;
-      border: 1px dashed var(--line);
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.55);
-      color: var(--muted);
-    }
-
-    @media (max-width: 980px) {
-      .shell {
-        grid-template-columns: 1fr;
-      }
-
-      .sidebar {
-        position: static;
-        max-height: none;
-      }
-
-      .summary-grid,
-      .meta-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .doc-row-header {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <div class="shell" id="shell">
@@ -533,7 +98,7 @@ PAGE_HTML = """<!DOCTYPE html>
     }
 
     function getDocumentTokenFromPath() {
-      const match = window.location.pathname.match(/^\/documents\/([^/]+)$/);
+      const match = window.location.pathname.match(new RegExp('^/documents/([^/]+)$'));
       return match ? decodeURIComponent(match[1]) : null;
     }
 
@@ -1227,6 +792,67 @@ def _find_document_by_token(payload: dict[str, Any], token: str) -> dict[str, An
     return None
 
 
+class _MultipartField:
+    """Minimal representation of a single uploaded file field."""
+
+    def __init__(self, value: bytes, filename: str | None) -> None:
+        self.file = io.BytesIO(value)
+        self.filename = filename
+
+
+class _MultipartForm:
+    """Minimal multipart/form-data container (replaces removed cgi.FieldStorage)."""
+
+    def __init__(self, fields: dict[str, list[tuple[bytes, str | None]]]) -> None:
+        self._fields = fields
+
+    def getfirst(self, name: str) -> str | None:
+        items = self._fields.get(name)
+        if not items:
+            return None
+        value, _ = items[0]
+        return value.decode("utf-8", errors="replace")
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._fields
+
+    def __getitem__(self, name: str) -> _MultipartField:
+        value, filename = self._fields[name][0]
+        return _MultipartField(value, filename)
+
+
+def _parse_multipart_form(headers: Any, fp: Any) -> _MultipartForm:
+    """Parse a multipart/form-data request body without the removed cgi module."""
+    content_type = headers.get("Content-Type", "")
+    try:
+        content_length = int(headers.get("Content-Length", 0) or 0)
+    except ValueError:
+        content_length = 0
+    body = fp.read(content_length)
+    msg = BytesParser(policy=compat32).parsebytes(
+        b"Content-Type: " + content_type.encode() + b"\r\n\r\n" + body
+    )
+    fields: dict[str, list[tuple[bytes, str | None]]] = {}
+    for part in msg.walk():
+        if part.get_content_maintype() == "multipart":
+            continue
+        cd = part.get("Content-Disposition", "")
+        if not cd:
+            continue
+        cd_params: dict[str, str] = {}
+        for segment in cd.split(";")[1:]:
+            segment = segment.strip()
+            if "=" in segment:
+                k, v = segment.split("=", 1)
+                cd_params[k.strip().lower()] = v.strip().strip('"')
+        name = cd_params.get("name", "")
+        filename = cd_params.get("filename")
+        payload = part.get_payload(decode=True) or b""
+        if name:
+            fields.setdefault(name, []).append((payload, filename))
+    return _MultipartForm(fields)
+
+
 def _encode_path_token(relative_path: str) -> str:
     return base64.urlsafe_b64encode(relative_path.encode("utf-8")).decode("ascii").rstrip("=")
 
@@ -1328,6 +954,9 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
         if parsed.path == "/health":
             self._send_json({"status": "ok"})
             return
+        if parsed.path.startswith("/static/"):
+            self._handle_static(parsed.path.removeprefix("/static/"))
+            return
         self.send_error(404, "Not Found")
 
     def do_POST(self):
@@ -1380,14 +1009,7 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "multipart/form-data is required"}, status=400)
             return
 
-        form = cgi.FieldStorage(
-            fp=self.rfile,
-            headers=self.headers,
-            environ={
-                "REQUEST_METHOD": "POST",
-                "CONTENT_TYPE": content_type,
-            },
-        )
+        form = _parse_multipart_form(self.headers, self.rfile)
 
         owner = (form.getfirst("owner") or "").strip()
         superkey = (form.getfirst("superkey") or "").strip()
@@ -1463,6 +1085,25 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
             return json.loads(raw.decode("utf-8"))
         except json.JSONDecodeError:
             return {}
+
+    def _handle_static(self, filename: str) -> None:
+        # Prevent path traversal: only allow simple filenames (no slashes/dots leading)
+        if "/" in filename or "\\" in filename or filename.startswith("."):
+            self.send_error(400, "Bad Request")
+            return
+        file_path = STATIC_DIR / filename
+        if not file_path.exists() or not file_path.is_file():
+            self.send_error(404, "Not Found")
+            return
+        mime_type, _ = mimetypes.guess_type(filename)
+        content_type = mime_type or "application/octet-stream"
+        payload = file_path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "max-age=3600")
+        self.end_headers()
+        self.wfile.write(payload)
 
     def _send_html(self, body: str) -> None:
         payload = body.encode("utf-8")
