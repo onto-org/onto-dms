@@ -28,15 +28,25 @@ CONFIG_PATH = PROJECT_ROOT / "etc" / "config.yaml"
 ODMS_SCRIPT = Path(__file__).resolve().with_name("odms.py")
 STATIC_DIR = Path(__file__).resolve().with_name("static")
 
-PAGE_HTML = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>onto-dms</title>
-  <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
+DEFAULT_HTML_PATH = STATIC_DIR / "index.html"
+
+
+def _load_page_html() -> str:
+    config: dict[str, Any] = {}
+    if CONFIG_PATH.exists():
+        with open(CONFIG_PATH, "r", encoding="utf-8") as handle:
+            config = yaml.safe_load(handle) or {}
+    web_html = config.get("WEB_HTML")
+    if web_html:
+        html_path = Path(str(web_html)).expanduser()
+        if not html_path.is_absolute():
+            html_path = PROJECT_ROOT / html_path
+    else:
+        html_path = DEFAULT_HTML_PATH
+    return html_path.read_text(encoding="utf-8")
+
+
+
   <div class="shell" id="shell">
     <aside class="panel sidebar" id="sidebar">
       <div class="tree-toolbar">
@@ -954,7 +964,7 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/" or parsed.path.startswith("/documents/") and not parsed.path.startswith("/documents/content/"):
-            self._send_html(PAGE_HTML)
+            self._send_html(_load_page_html())
             return
         if parsed.path == "/api/tree":
             self._send_json(_get_payload())
