@@ -1,6 +1,7 @@
 APP_ROOTDIR: "/home/juergen/winhome/Desktop/privat/projects/2025-08-19_ontology/"
 ONTO_DOMAIN: "envisage-ajina.de"
 ONTO_NAME: "ontology-minimal2"
+# WEB_HTML: "bin/static/index.html"  # path to the web UI HTML file (relative to project root, or absolute)
 
 
 
