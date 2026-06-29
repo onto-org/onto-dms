@@ -627,11 +627,27 @@ def _read_rows(psv_path: Path) -> list[dict[str, str]]:
         return rows
 
 
+# ---------------------------------------------------------------------------
+# Payload cache — invalidated explicitly after every write operation
+# ---------------------------------------------------------------------------
+_payload_cache: dict[str, Any] | None = None
+
+
+def _get_payload() -> dict[str, Any]:
+    global _payload_cache
+    if _payload_cache is None:
+        _payload_cache = _build_payload()
+    return _payload_cache
+
+
+def _invalidate_payload_cache() -> None:
+    global _payload_cache
+    _payload_cache = None
+
+
 def _build_payload() -> dict[str, Any]:
     paths = _load_paths()
     rows = _read_rows(paths.psv_path)
-    owners: dict[str, dict[str, Any]] = {}
-    categories: dict[tuple[str, str], dict[str, Any]] = {}
 
     for row in rows:
         owner = row.get("owner", "") or "Unassigned"
@@ -941,7 +957,7 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
             self._send_html(PAGE_HTML)
             return
         if parsed.path == "/api/tree":
-            self._send_json(_build_payload())
+            self._send_json(_get_payload())
             return
         if parsed.path.startswith("/api/documents/"):
             token = parsed.path.removeprefix("/api/documents/")
@@ -973,7 +989,7 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
         pass
 
     def _handle_document_meta(self, token: str) -> None:
-        payload = _build_payload()
+        payload = _get_payload()
         document = _find_document_by_token(payload, token)
         if not document:
             self.send_error(404, "Document not found")
@@ -1028,7 +1044,8 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
                 handle.write(upload_field.file.read())
 
             result = _invoke_store_add_document(owner, superkey, key, temp_path, file_name)
-            payload = _build_payload()
+            _invalidate_payload_cache()
+            payload = _get_payload()
             document = _find_document_by_token(payload, _encode_path_token(result["relative_target"]))
             self._send_json({
                 "status": "ok",
@@ -1058,6 +1075,7 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
 
         try:
             _invoke_store_add_category(owner, superkey, key, fullname)
+            _invalidate_payload_cache()
             self._send_json({
                 "status": "ok",
                 "category": {
