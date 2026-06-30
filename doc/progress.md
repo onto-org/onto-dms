@@ -74,3 +74,28 @@ validation results, blockers, and decisions here as implementation continues.
 - Added web UI category creation forms in `bin/web.py` for owner and category detail pages.
 - Added web route `POST /categories/create` that invokes the CLI `store add-category` command and refreshes the tree client-side.
 - Editor diagnostics after the feature show no errors in touched files (`bin/odms.py`, `bin/store.py`, `bin/web.py`).
+
+## 2026-06-29 / 2026-06-30
+
+### HTML Extraction
+
+- Extracted the inline `PAGE_HTML` string from `bin/web.py` into a dedicated file `bin/static/index.html`.
+- Replaced the module-level constant with `_load_page_html()`, which reads the file from disk on each request.
+- Added `WEB_HTML` config key to `etc/config.yaml` (commented out by default); set it to any absolute or project-relative path to use a custom HTML file instead of the built-in one.
+
+### Bug Fix: owners/categories NameError
+
+- Fixed a `NameError` in `_build_payload()`: `owners` and `categories` dicts were used but never initialized as local variables (leftover from a previous global-state approach).
+- Added `owners: dict[str, dict[str, Any]] = {}` and `categories: dict[tuple[str, str], dict[str, Any]] = {}` at the top of the function body.
+
+### Category Creation — Supercategory Select
+
+- Replaced the static `data-superkey` attribute on the category create form with a `<select name="superkey">` dropdown.
+- The dropdown is populated at render time from `state.lookup`, listing all existing categories for the same owner, sorted by key.
+- The option matching the currently viewed node is pre-selected; a "— root (no parent) —" option is always present as the first choice.
+- Updated `bindCategoryForms()` to read `superkey` from the select element instead of `form.dataset.superkey`.
+
+### Ontology Data Fixes
+
+- Changed `A7.1` superkey from `A.*` to `A7` so it nests correctly under A7 in the tree.
+- Removed stale test entry `JK||test|test` from `ontology-minimal2.psv`.
