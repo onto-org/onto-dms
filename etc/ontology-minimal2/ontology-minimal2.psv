@@ -17,4 +17,4 @@
  KK    | A.*      | AL        | Lohnabrechnungen
  KK    | A.*      | AV        | Arbeitsverträge
  JK    | A.*      | *         | general documents
- 
+ JK|A.*|+|general documents
