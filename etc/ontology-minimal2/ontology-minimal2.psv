@@ -16,3 +16,5 @@
  KK    | A.*      | AE        | Lohnersatzleistungen (2. Ordner 2009)
  KK    | A.*      | AL        | Lohnabrechnungen
  KK    | A.*      | AV        | Arbeitsverträge
+ JK    | A.*      | *         | general documents
+ 

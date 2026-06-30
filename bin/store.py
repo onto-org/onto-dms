@@ -14,6 +14,26 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = PROJECT_ROOT / "etc" / "config.yaml"
 
+# Characters that are illegal or problematic in filesystem path components.
+_PATH_SUBSTITUTIONS: list[tuple[str, str]] = [
+    ("*", "_star"),
+    ("?", "_qm"),
+    ("<", "_lt"),
+    (">", "_gt"),
+    ("\"", "_dq"),
+    ("|", "_pipe"),
+    ("[", "_lsb"),
+    ("]", "_rsb"),
+    (":", "_col"),
+]
+
+
+def _sanitize_path_component(value: str) -> str:
+    """Replace characters that are unsafe in filesystem path components."""
+    for char, replacement in _PATH_SUBSTITUTIONS:
+        value = value.replace(char, replacement)
+    return value
+
 
 def add_document_to_category(
 	owner: str,
@@ -29,7 +49,7 @@ def add_document_to_category(
 	if not source_path.exists() or not source_path.is_file():
 		raise FileNotFoundError(f"source file not found: {source_path}")
 
-	target_dir = paths["data_root"] / owner / superkey / key
+	target_dir = paths["data_root"] / _sanitize_path_component(owner) / _sanitize_path_component(superkey) / _sanitize_path_component(key)
 	target_dir.mkdir(parents=True, exist_ok=True)
 
 	target_name = name or source_path.name
@@ -67,7 +87,7 @@ def add_category(owner: str, superkey: str, key: str, fullname: str) -> dict[str
 
 	_append_psv_row(paths["psv_path"], owner=owner, superkey=superkey, key=key, fullname=fullname)
 
-	target_dir = paths["data_root"] / owner / superkey / key
+	target_dir = paths["data_root"] / _sanitize_path_component(owner) / _sanitize_path_component(superkey) / _sanitize_path_component(key)
 	target_dir.mkdir(parents=True, exist_ok=True)
 
 	readme = target_dir / "README.md"

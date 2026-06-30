@@ -19,6 +19,26 @@ from owlready2 import get_ontology, types, Thing, FunctionalProperty
 
 CONFIG_FILE = "etc/config.yaml"
 
+# Characters that are illegal or problematic in filesystem path components.
+_PATH_SUBSTITUTIONS = [
+    ("*", "_star"),
+    ("?", "_qm"),
+    ("<", "_lt"),
+    (">", "_gt"),
+    ("\"", "_dq"),
+    ("|", "_pipe"),
+    ("[", "_lsb"),
+    ("]", "_rsb"),
+    (":", "_col"),
+]
+
+
+def _sanitize_path_component(value):
+    """Replace characters that are unsafe in filesystem path components."""
+    for char, replacement in _PATH_SUBSTITUTIONS:
+        value = value.replace(char, replacement)
+    return value
+
 # ----------------------------------------------------------------------------
 
 # dummy definitions for pylint
@@ -218,9 +238,9 @@ def onto_init(csv_path: str):
                 node_count = node_count + 1
 
                 # create directory
-                owner_dir = os.path.join(ONTO_ROOTDIR, owner)
-                superkey_dir = os.path.join(owner_dir, superkey)
-                key_dir = os.path.join(superkey_dir, key)
+                owner_dir = os.path.join(ONTO_ROOTDIR, _sanitize_path_component(owner))
+                superkey_dir = os.path.join(owner_dir, _sanitize_path_component(superkey))
+                key_dir = os.path.join(superkey_dir, _sanitize_path_component(key))
                 try: os.makedirs(owner_dir, exist_ok=False) ; directory_count += 1
                 except Exception as e: pass
                 try: os.makedirs(superkey_dir, exist_ok=False) ; directory_count += 1

@@ -284,12 +284,25 @@
       });
       ownerCategories.sort((a, b) => a.key.localeCompare(b.key));
 
+      // Derive unique general-category superkeys: first letter of each category key + ".*"
+      const generalKeys = [...new Set(ownerCategories.map((c) => c.key[0]).filter(Boolean))]
+        .sort()
+        .map((letter) => `${letter}.*`);
+
+      const generalOptions = generalKeys.map((gk) => {
+        const selected = gk === defaultSuperkey ? ' selected' : '';
+        return `<option value="${escapeHtml(gk)}"${selected}>${escapeHtml(gk)} — general category</option>`;
+      });
+
+      const categoryOptions = ownerCategories.map((c) => {
+        const selected = c.key === defaultSuperkey ? ' selected' : '';
+        return `<option value="${escapeHtml(c.key)}"${selected}>${escapeHtml(c.key)} — ${escapeHtml(c.fullname || c.key)}</option>`;
+      });
+
       const options = [
         `<option value="">— root (no parent) —</option>`,
-        ...ownerCategories.map((c) => {
-          const selected = c.key === defaultSuperkey ? ' selected' : '';
-          return `<option value="${escapeHtml(c.key)}"${selected}>${escapeHtml(c.key)} — ${escapeHtml(c.fullname || c.key)}</option>`;
-        }),
+        ...generalOptions,
+        ...categoryOptions,
       ].join('');
 
       return `

@@ -28,6 +28,26 @@ CONFIG_PATH = PROJECT_ROOT / "etc" / "config.yaml"
 ODMS_SCRIPT = Path(__file__).resolve().with_name("odms.py")
 STATIC_DIR = Path(__file__).resolve().with_name("static")
 
+# Characters that are illegal or problematic in filesystem path components.
+_PATH_SUBSTITUTIONS: list[tuple[str, str]] = [
+    ("*", "_star"),
+    ("?", "_qm"),
+    ("<", "_lt"),
+    (">", "_gt"),
+    ('"', "_dq"),
+    ("|", "_pipe"),
+    ("[", "_lsb"),
+    ("]", "_rsb"),
+    (":", "_col"),
+]
+
+
+def _sanitize_path_component(value: str) -> str:
+    """Replace characters that are unsafe in filesystem path components."""
+    for char, replacement in _PATH_SUBSTITUTIONS:
+        value = value.replace(char, replacement)
+    return value
+
 DEFAULT_HTML_PATH = STATIC_DIR / "index.html"
 
 
@@ -163,7 +183,7 @@ def _build_payload() -> dict[str, Any]:
             "meta": {
                 "document_count": 0,
                 "category_count": 0,
-                "path_hint": str(paths.data_root / owner),
+                "path_hint": str(paths.data_root / _sanitize_path_component(owner)),
             },
             "children": [],
             "documents": [],
@@ -182,7 +202,7 @@ def _build_payload() -> dict[str, Any]:
                 "owner": owner,
                 "superkey": superkey or "root",
                 "document_count": 0,
-                "path_hint": str(paths.data_root / owner / superkey / key),
+                "path_hint": str(paths.data_root / _sanitize_path_component(owner) / _sanitize_path_component(superkey) / _sanitize_path_component(key)),
             },
             "children": [],
             "documents": [],
@@ -232,7 +252,7 @@ def _attach_documents(
         return
 
     for owner_name, owner_node in owners.items():
-        owner_root = data_root / owner_name
+        owner_root = data_root / _sanitize_path_component(owner_name)
         if not owner_root.exists():
             continue
 
@@ -240,7 +260,7 @@ def _attach_documents(
             if category["owner"] != owner_name:
                 continue
 
-            category_path = data_root / owner_name / category["superkey"] / category["key"]
+            category_path = data_root / _sanitize_path_component(owner_name) / _sanitize_path_component(category["superkey"]) / _sanitize_path_component(category["key"])
             if not category_path.exists():
                 continue
 
