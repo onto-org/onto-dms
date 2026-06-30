@@ -5,6 +5,11 @@ ontology document management system odms
 
 import argparse
 import logging
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from pathsanitize import sanitize_path_component  # noqa: E402
 
 # ----------------------------------------------------------------------------
 
@@ -29,12 +34,12 @@ def web_start_command(args):
 def store_add_document_command(args):
   """Store a document in a category folder."""
 
-  from store import add_document_to_category, _sanitize_path_component
+  from store import add_document_to_category
 
   add_document_to_category(
-    owner=_sanitize_path_component(args.owner),
-    superkey=_sanitize_path_component(args.superkey),
-    key=_sanitize_path_component(args.key),
+    owner=sanitize_path_component(args.owner),
+    superkey=sanitize_path_component(args.superkey),
+    key=sanitize_path_component(args.key),
     source=args.source,
     name=args.name,
   )
@@ -43,12 +48,12 @@ def store_add_document_command(args):
 def store_add_category_command(args):
   """Create a category and persist it into ontology PSV."""
 
-  from store import add_category, _sanitize_path_component
+  from store import add_category
 
   add_category(
-    owner=_sanitize_path_component(args.owner),
-    superkey=_sanitize_path_component(args.superkey),
-    key=_sanitize_path_component(args.key),
+    owner=sanitize_path_component(args.owner),
+    superkey=sanitize_path_component(args.superkey),
+    key=sanitize_path_component(args.key),
     fullname=args.fullname,
   )
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -14,25 +15,11 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = PROJECT_ROOT / "etc" / "config.yaml"
 
-# Characters that are illegal or problematic in filesystem path components.
-_PATH_SUBSTITUTIONS: list[tuple[str, str]] = [
-    ("*", "_star"),
-    ("?", "_qm"),
-    ("<", "_lt"),
-    (">", "_gt"),
-    ("\"", "_dq"),
-    ("|", "_pipe"),
-    ("[", "_lsb"),
-    ("]", "_rsb"),
-    (":", "_col"),
-]
+sys.path.insert(0, str(PROJECT_ROOT / "lib"))
+from pathsanitize import sanitize_path_component  # noqa: E402
 
-
-def _sanitize_path_component(value: str) -> str:
-    """Replace characters that are unsafe in filesystem path components."""
-    for char, replacement in _PATH_SUBSTITUTIONS:
-        value = value.replace(char, replacement)
-    return value
+# Keep private alias so existing internal callers and odms.py imports are unaffected.
+_sanitize_path_component = sanitize_path_component
 
 
 def add_document_to_category(

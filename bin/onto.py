@@ -19,25 +19,9 @@ from owlready2 import get_ontology, types, Thing, FunctionalProperty
 
 CONFIG_FILE = "etc/config.yaml"
 
-# Characters that are illegal or problematic in filesystem path components.
-_PATH_SUBSTITUTIONS = [
-    ("*", "_star"),
-    ("?", "_qm"),
-    ("<", "_lt"),
-    (">", "_gt"),
-    ("\"", "_dq"),
-    ("|", "_pipe"),
-    ("[", "_lsb"),
-    ("]", "_rsb"),
-    (":", "_col"),
-]
-
-
-def _sanitize_path_component(value):
-    """Replace characters that are unsafe in filesystem path components."""
-    for char, replacement in _PATH_SUBSTITUTIONS:
-        value = value.replace(char, replacement)
-    return value
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent.parent / "lib"))
+from pathsanitize import sanitize_path_component as _sanitize_path_component  # noqa: E402
 
 # ----------------------------------------------------------------------------
 

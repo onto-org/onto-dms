@@ -28,25 +28,8 @@ CONFIG_PATH = PROJECT_ROOT / "etc" / "config.yaml"
 ODMS_SCRIPT = Path(__file__).resolve().with_name("odms.py")
 STATIC_DIR = Path(__file__).resolve().with_name("static")
 
-# Characters that are illegal or problematic in filesystem path components.
-_PATH_SUBSTITUTIONS: list[tuple[str, str]] = [
-    ("*", "_star"),
-    ("?", "_qm"),
-    ("<", "_lt"),
-    (">", "_gt"),
-    ('"', "_dq"),
-    ("|", "_pipe"),
-    ("[", "_lsb"),
-    ("]", "_rsb"),
-    (":", "_col"),
-]
-
-
-def _sanitize_path_component(value: str) -> str:
-    """Replace characters that are unsafe in filesystem path components."""
-    for char, replacement in _PATH_SUBSTITUTIONS:
-        value = value.replace(char, replacement)
-    return value
+sys.path.insert(0, str(PROJECT_ROOT / "lib"))
+from pathsanitize import sanitize_path_component as _sanitize_path_component  # noqa: E402
 
 DEFAULT_HTML_PATH = STATIC_DIR / "index.html"
 
