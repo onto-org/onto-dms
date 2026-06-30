@@ -58,6 +58,18 @@ def store_add_category_command(args):
   )
 
 
+def store_delete_category_command(args):
+  """Delete an empty category from PSV and filesystem."""
+
+  from store import delete_category
+
+  delete_category(
+    owner=sanitize_path_component(args.owner),
+    superkey=sanitize_path_component(args.superkey),
+    key=sanitize_path_component(args.key),
+  )
+
+
 def call_component_action():
     """
     parses the commandline options and
@@ -138,6 +150,17 @@ def call_component_action():
     store_add_category_parser.add_argument("--fullname", required=True,
       help="human readable category name")
     store_add_category_parser.set_defaults(func=store_add_category_command)
+
+    # component "store", action "delete-category"
+    store_del_category_parser = store_sub.add_parser("delete-category",
+      help="delete an empty category from PSV and filesystem")
+    store_del_category_parser.add_argument("--owner", required=True,
+      help="owner key for the category")
+    store_del_category_parser.add_argument("--superkey", default="",
+      help="parent category key")
+    store_del_category_parser.add_argument("--key", required=True,
+      help="category key to delete")
+    store_del_category_parser.set_defaults(func=store_delete_category_command)
 
 
 

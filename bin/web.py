@@ -447,6 +447,28 @@ def _invoke_store_add_category(owner: str, superkey: str, key: str, fullname: st
         raise RuntimeError("category creation returned invalid metadata") from exc
 
 
+def _invoke_store_delete_category(owner: str, superkey: str, key: str) -> dict[str, Any]:
+    command = [
+        sys.executable,
+        str(ODMS_SCRIPT),
+        "store",
+        "delete-category",
+        "--owner",
+        owner,
+        "--superkey",
+        superkey,
+        "--key",
+        key,
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout or "category deletion failed").strip())
+    try:
+        return json.loads(result.stdout.strip() or "{}")
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("category deletion returned invalid metadata") from exc
+
+
 class OntologyRequestHandler(BaseHTTPRequestHandler):
     """Serve the ontology browser UI and JSON payload."""
 
@@ -481,6 +503,9 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
         return
       if parsed.path == "/categories/create":
         self._handle_category_create()
+        return
+      if parsed.path == "/categories/delete":
+        self._handle_category_delete()
         return
       self.send_error(404, "Not Found")
 
@@ -583,6 +608,26 @@ class OntologyRequestHandler(BaseHTTPRequestHandler):
                     "key": key,
                     "fullname": fullname,
                 },
+            })
+        except Exception as exc:
+            self._send_json({"error": str(exc)}, status=500)
+
+    def _handle_category_delete(self) -> None:
+        data = self._read_json_body()
+        owner = str(data.get("owner", "")).strip()
+        superkey = str(data.get("superkey", "")).strip()
+        key = str(data.get("key", "")).strip()
+
+        if not owner or not key:
+            self._send_json({"error": "owner and key are required"}, status=400)
+            return
+
+        try:
+            _invoke_store_delete_category(owner, superkey, key)
+            _invalidate_payload_cache()
+            self._send_json({
+                "status": "ok",
+                "category": {"owner": owner, "superkey": superkey, "key": key},
             })
         except Exception as exc:
             self._send_json({"error": str(exc)}, status=500)

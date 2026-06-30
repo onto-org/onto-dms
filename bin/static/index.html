@@ -210,6 +210,7 @@
       const categoryCard = (node.type === 'owner' || node.type === 'category')
         ? renderCategoryCreateCard(node)
         : '';
+      const deleteCard = node.type === 'category' ? renderCategoryDeleteCard(node) : '';
       const documents = (node.documents || []).length
         ? `<div class="detail-card"><h3>Documents</h3><div class="doc-list">${node.documents.map(renderDocumentRow).join('')}</div></div>`
         : '<div class="detail-card"><h3>Documents</h3><div class="empty-state">No documents stored in this category yet.</div></div>';
@@ -227,10 +228,12 @@
         </div>
         ${uploadCard}
         ${categoryCard}
+        ${deleteCard}
         ${documents}
       `;
       bindUploadForms();
       bindCategoryForms();
+      bindCategoryDeleteForms();
     }
 
     function renderDocumentSelection(node) {
@@ -315,6 +318,22 @@
             <input class="input-field" name="fullname" placeholder="Full category name" required>
             <button class="category-submit" type="submit">Create category</button>
             <div class="status-message" data-category-status>Ready to create category.</div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderCategoryDeleteCard(node) {
+      return `
+        <div class="detail-card">
+          <h3>Delete category</h3>
+          <p class="subtitle">Only empty categories (no documents) can be deleted.</p>
+          <form class="category-delete-form"
+            data-owner="${escapeHtml(node.owner || '')}"
+            data-superkey="${escapeHtml(node.superkey || '')}"
+            data-key="${escapeHtml(node.key || '')}">
+            <button class="category-delete-submit" type="submit">Delete category</button>
+            <div class="status-message" data-delete-status></div>
           </form>
         </div>
       `;
@@ -442,6 +461,41 @@
     function updateStatus(node, message, isError) {
       node.textContent = message;
       node.classList.toggle('error', Boolean(isError));
+    }
+
+    function bindCategoryDeleteForms() {
+      document.querySelectorAll('.category-delete-form').forEach((form) => {
+        if (form.dataset.bound === '1') {
+          return;
+        }
+        form.dataset.bound = '1';
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const owner = form.dataset.owner || '';
+          const superkey = form.dataset.superkey || '';
+          const key = form.dataset.key || '';
+          const status = form.querySelector('[data-delete-status]');
+          const button = form.querySelector('.category-delete-submit');
+
+          button.disabled = true;
+          updateStatus(status, `Deleting category ${key} ...`, false);
+          try {
+            const response = await fetch('/categories/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ owner, superkey, key }),
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+              throw new Error(payload.error || 'Deletion failed');
+            }
+            await reloadTree(`owner:${owner}`);
+          } catch (error) {
+            updateStatus(status, error.message, true);
+            button.disabled = false;
+          }
+        });
+      });
     }
 
     async function renderDocumentPage(token) {
