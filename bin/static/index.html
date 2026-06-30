@@ -273,15 +273,31 @@
 
     function renderCategoryCreateCard(node) {
       const owner = node.owner || node.name || '';
-      const parentKey = node.type === 'category' ? (node.key || '') : '';
-      const helper = node.type === 'category'
-        ? `Create a sub-category under ${escapeHtml(node.key || '')}.`
-        : `Create a root category for owner ${escapeHtml(owner)}.`;
+      const defaultSuperkey = node.type === 'category' ? (node.key || '') : '';
+
+      // Collect all categories for this owner from the lookup map
+      const ownerCategories = [];
+      state.lookup.forEach((n) => {
+        if (n.type === 'category' && n.owner === owner) {
+          ownerCategories.push(n);
+        }
+      });
+      ownerCategories.sort((a, b) => a.key.localeCompare(b.key));
+
+      const options = [
+        `<option value="">— root (no parent) —</option>`,
+        ...ownerCategories.map((c) => {
+          const selected = c.key === defaultSuperkey ? ' selected' : '';
+          return `<option value="${escapeHtml(c.key)}"${selected}>${escapeHtml(c.key)} — ${escapeHtml(c.fullname || c.key)}</option>`;
+        }),
+      ].join('');
+
       return `
         <div class="detail-card">
           <h3>Add category</h3>
-          <p class="subtitle">${helper}</p>
-          <form class="category-form" data-owner="${escapeHtml(owner)}" data-superkey="${escapeHtml(parentKey)}">
+          <p class="subtitle">Add a category under owner ${escapeHtml(owner)}.</p>
+          <form class="category-form" data-owner="${escapeHtml(owner)}">
+            <select class="input-field" name="superkey">${options}</select>
             <input class="input-field" name="key" placeholder="Category key (e.g. A9)" required>
             <input class="input-field" name="fullname" placeholder="Full category name" required>
             <button class="category-submit" type="submit">Create category</button>
@@ -374,7 +390,7 @@
           const key = (form.querySelector('input[name="key"]').value || '').trim();
           const fullname = (form.querySelector('input[name="fullname"]').value || '').trim();
           const owner = form.dataset.owner || '';
-          const superkey = form.dataset.superkey || '';
+          const superkey = (form.querySelector('select[name="superkey"]')?.value || '').trim();
           const status = form.querySelector('[data-category-status]');
           const button = form.querySelector('.category-submit');
 

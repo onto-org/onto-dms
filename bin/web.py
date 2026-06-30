@@ -142,6 +142,9 @@ def _build_payload() -> dict[str, Any]:
     paths = _load_paths()
     rows = _read_rows(paths.psv_path)
 
+    owners: dict[str, dict[str, Any]] = {}
+    categories: dict[tuple[str, str], dict[str, Any]] = {}
+
     for row in rows:
         owner = row.get("owner", "") or "Unassigned"
         key = row.get("key", "")
