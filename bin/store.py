@@ -153,6 +153,9 @@ def _rewrite_psv(psv_path: Path, rows: list[dict[str, str]]) -> None:
 			key = row.get("key", "")
 			fullname = row.get("fullname", "")
 			handle.write(f" {owner} | {superkey} | {key} | {fullname}\n")
+
+
+def _load_paths() -> dict[str, Path]:
 	config: dict[str, Any] = {}
 	if CONFIG_PATH.exists():
 		with open(CONFIG_PATH, "r", encoding="utf-8") as handle:
