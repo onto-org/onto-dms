@@ -11,6 +11,7 @@
     <aside class="panel sidebar" id="sidebar">
       <div class="tree-toolbar">
         <input id="tree-filter" type="search" placeholder="Filter owners, categories, documents">
+        <button id="tree-collapse-all" class="tree-collapse-btn" type="button">Collapse all</button>
       </div>
       <div id="tree"></div>
     </aside>
@@ -107,6 +108,34 @@
         ? owners.join('')
         : '<div class="empty-state">No matching owners, categories, or documents.</div>';
       bindNodeButtons();
+      resetCollapseAllButton();
+    }
+
+    function resetCollapseAllButton() {
+      const button = document.getElementById('tree-collapse-all');
+      if (button) {
+        button.textContent = 'Collapse all';
+      }
+    }
+
+    function setAllTreeDetailsOpen(open) {
+      document.querySelectorAll('#tree details').forEach((el) => {
+        el.open = open;
+      });
+    }
+
+    function bindCollapseAllButton() {
+      const button = document.getElementById('tree-collapse-all');
+      if (!button || button.dataset.bound === '1') {
+        return;
+      }
+      button.dataset.bound = '1';
+      button.addEventListener('click', () => {
+        const detailsElements = document.querySelectorAll('#tree details');
+        const anyOpen = Array.from(detailsElements).some((el) => el.open);
+        setAllTreeDetailsOpen(!anyOpen);
+        button.textContent = anyOpen ? 'Expand all' : 'Collapse all';
+      });
     }
 
     function renderNode(node, filterValue) {
@@ -596,6 +625,7 @@
     }
 
     document.getElementById('tree-filter').addEventListener('input', renderTree);
+    bindCollapseAllButton();
 
     bootstrap().catch((error) => {
       document.getElementById('details').innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
