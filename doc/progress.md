@@ -99,3 +99,30 @@ validation results, blockers, and decisions here as implementation continues.
 
 - Changed `A7.1` superkey from `A.*` to `A7` so it nests correctly under A7 in the tree.
 - Removed stale test entry `JK||test|test` from `ontology-minimal2.psv`.
+
+### Supercategory Select — General Category Options
+
+- Extended the supercategory `<select>` in the category create form with a second group of options: "general categories".
+- A general category key is derived by taking the first letter of each existing category key for the same owner and appending `.*` (e.g. all `A`-prefixed categories yield `A.*`).
+- Unique general-category options are sorted and inserted between "— root (no parent) —" and the specific category options.
+- This matches the PSV convention where top-level groups use `A.*` as their superkey.
+
+### Filesystem Path Sanitization
+
+- Characters that are illegal or problematic in filesystem path components (`* ? < > " | [ ] :`) are now substituted before any on-disk operation; the logical key (e.g. `A.*`) is preserved unchanged in the PSV and in the UI.
+- Substitution table and logic extracted into a dedicated shared module `lib/pathsanitize.py` (`sanitize_path_component()`).
+- `lib/` is added to `sys.path` at import time in `bin/store.py`, `bin/web.py`, `bin/onto.py`, and `bin/odms.py`; each imports `sanitize_path_component` from `pathsanitize` rather than maintaining a local copy.
+- Sanitization is applied at every filesystem path construction site: `store.add_document_to_category`, `store.add_category`, `onto.onto_init` directory creation, `web._build_payload` path hints, and `web._attach_documents` category path resolution.
+- CLI entry points in `odms.py` sanitize argument values before forwarding to store functions, giving the same behavior as the web frontend.
+
+### Delete Empty Category Feature
+
+- **`bin/store.py`** — `delete_category(owner, superkey, key)`:
+  - Scans the category directory with `rglob`; raises `ValueError` listing the document count if any non-`README.md` files are found.
+  - Rewrites the PSV file without the deleted row via `_rewrite_psv()`.
+  - Removes the category directory tree with `shutil.rmtree`.
+- **`bin/odms.py`** — new `store delete-category` subcommand (`--owner`, `--superkey`, `--key`).
+- **`bin/web.py`** — `POST /categories/delete` route, `_handle_category_delete()` handler, and `_invoke_store_delete_category()` subprocess helper.
+- **`bin/static/index.html`** — a "Delete category" card is rendered for every `category` node:
+  - On success: tree reloads, selection moves to the parent owner node.
+  - On failure (non-empty): the server error message is displayed in the card as a large red error via the existing `.error` CSS class; the button is re-enabled so the user can act on the message without losing context.
