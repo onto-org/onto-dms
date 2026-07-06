@@ -16,5 +16,5 @@
  KK    | A.*      | AE        | Lohnersatzleistungen (2. Ordner 2009)
  KK    | A.*      | AL        | Lohnabrechnungen
  KK    | A.*      | AV        | Arbeitsverträge
- JK    | A.*      | *         | general documents
- JK|A.*|+|general documents
+ JK    | B.*      | B1        | VR-Bank Landau-Mengkofen eG
+ 
