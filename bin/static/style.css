@@ -71,8 +71,9 @@ h3 { margin: 0 0 6px; font-size: 0.95rem; }
 }
 .summary-card strong { display: block; font-size: 1.2rem; }
 .summary-card span { font-size: 0.75rem; color: var(--muted); }
-.tree-toolbar { margin-bottom: 6px; }
+.tree-toolbar { margin-bottom: 6px; display: flex; gap: 6px; align-items: center; }
 .tree-toolbar input {
+  flex: 1;
   width: 100%;
   padding: 5px 8px;
   border-radius: 4px;
@@ -81,6 +82,18 @@ h3 { margin: 0 0 6px; font-size: 0.95rem; }
   font: inherit;
   font-size: 0.85rem;
 }
+.tree-collapse-btn {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tree-collapse-btn:hover { background: #f2f2f2; }
 #tree { display: flex; flex-direction: column; gap: 4px; }
 details {
   border: 1px solid var(--line);
