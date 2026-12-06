@@ -1,0 +1,29 @@
+owner | superkey  | key       | fullname
+hub   | infra     | images    | Image Repository and it's contents
+hub   | phase     | etu       | DEV phase
+hub   | phase     | vtu       | TEST phase
+hub   | phase     | pru       | PROD phase
+hub   | medallion | raw       | "Bronce"
+hub   | medallion | refined   | "Silver"
+hub   | medallion | curated   | "Gold"
+hub   | stage     | ingest    | Data Ingest
+hub   | stage     | transform | Data Transformation
+hub   | stage     | present   | Data Presentation
+hub   | stack     | openshift | RedHat OpenShift
+hub   | stack     | devspaces | RedHat OpenShift DevSpaces
+hub   | stack     | bundesgit | GitLab
+hub   | stack     | harbour   | Artefakt Repository
+ext   | stack     | ad        | Identify Management
+hub   | stack     | knox      | Cloudera Authentication
+hub   | stack     | ranger    | Cloudera Policies
+hub   | stack     | kafka     | Cloudera Message Broker
+hub   | stack     | nifi      | Cloudera Nocode
+hub   | stack     | s3        | Cloudera Storage
+hub   | stack     | hdfs      | Cloudera Storage
+hub   | stack     | mq        | Cloudera Message Broker
+hub   | stack     | hive      | Cloudera Data Magic
+hub   | stack     | iceberg   | Cloudera Data Magic
+hub   | stack     | elastic   | Cloudera Search
+hub   | stack     | solr      | Cloudera Search
+spoke | daunit    |           | DA-Unit
+spoke | mikadiv   |           | MiKaDiv
